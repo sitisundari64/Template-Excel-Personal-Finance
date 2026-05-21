@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Personal Finance Tracker – Preview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 16px; }
+  .sheet-tabs { display: flex; gap: 2px; padding: 0 0 0 12px; margin-bottom: -1px; z-index: 1; position: relative; }
+  .tab { padding: 6px 14px; font-size: 12px; border-radius: 6px 6px 0 0; cursor: pointer; border: 0.5px solid #ccc; border-bottom: none; color: #555; background: #e8e8e8; }
+  .tab.active { background: #fff; color: #111; font-weight: 500; }
+  .tab.t1 { border-top: 3px solid #0F3460; }
+  .tab.t2 { border-top: 3px solid #1A1A2E; }
+  .tab.t3 { border-top: 3px solid #E74C3C; }
+  .tab.t4 { border-top: 3px solid #27AE60; }
+  .workbook { border: 0.5px solid #ccc; border-radius: 0 8px 8px 8px; background: #fff; overflow: hidden; }
+  .sheet { display: none; }
+  .sheet.active { display: block; }
+  .xls-title { background: #1A1A2E; color: #fff; font-size: 13px; font-weight: 500; padding: 10px 16px; text-align: center; }
+  .xls-subtitle { background: #16213E; color: #BDC3C7; font-size: 10px; padding: 4px 16px; text-align: center; font-style: italic; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .tbl th { background: #0F3460; color: #fff; padding: 6px 10px; text-align: center; font-weight: 500; border: 0.5px solid rgba(255,255,255,0.1); white-space: nowrap; }
+  .tbl td { padding: 5px 10px; border-bottom: 0.5px solid #e0e0e0; color: #333; }
+  .tbl td.lbl { font-size: 11px; }
+  .tbl td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tbl td.blu { color: #1565C0; text-align: right; }
+  .row-total { background: #A9DFBF; font-weight: 500; }
+  .row-total td { color: #1E8449 !important; }
+  .row-exp-total { background: #FADBD8; font-weight: 500; }
+  .row-exp-total td { color: #922B21 !important; }
+  .row-saldo { background: #0F3460; }
+  .row-saldo td { color: #fff !important; font-weight: 500; }
+  .row-pct { background: #F2F3F4; }
+  .row-pct td { color: #7F8C8D !important; font-size: 10px; }
+  .alt { background: #F8F9FA; }
+  .card-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 14px; }
+  .card { border-radius: 10px; padding: 12px 14px; }
+  .card .card-lbl { font-size: 10px; color: #555; margin-bottom: 6px; }
+  .card .card-val { font-size: 20px; font-weight: 500; }
+  .month-tbl { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .month-tbl th { background: #16213E; color: #fff; padding: 6px 10px; text-align: center; font-size: 11px; }
+  .month-tbl td { padding: 5px 10px; border-bottom: 0.5px solid #e0e0e0; color: #333; }
+  .month-tbl .alt { background: #F2F3F4; }
+  .month-tot { background: #1A1A2E !important; }
+  .month-tot td { color: #fff !important; font-weight: 500; }
+  .pie-wrap { display: flex; gap: 20px; padding: 14px; align-items: center; }
+  .legend { display: flex; flex-direction: column; gap: 7px; min-width: 180px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #333; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+  .note-tbl { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .note-tbl th { background: #0F3460; color: #fff; padding: 6px 10px; text-align: center; font-weight: 500; }
+  .note-tbl td { padding: 5px 10px; border-bottom: 0.5px solid #e0e0e0; color: #888; font-style: italic; text-align: center; }
+  .tag-in { background: #D5F5E3; color: #1E8449; padding: 2px 8px; border-radius: 20px; font-size: 10px; }
+  .tag-out { background: #FADBD8; color: #922B21; padding: 2px 8px; border-radius: 20px; font-size: 10px; }
+  .info-bar { background: #EBF5FB; color: #2980B9; font-size: 10px; padding: 8px 14px; font-style: italic; }
+</style>
+</head>
+<body>
+
+<div style="padding: 0 0 16px;">
+  <div class="sheet-tabs">
+    <div class="tab t2 active" onclick="showSheet('dash',this)">📊 Dashboard</div>
+    <div class="tab t1" onclick="showSheet('bulanan',this)">📅 Bulanan</div>
+    <div class="tab t3" onclick="showSheet('grafik',this)">🥧 Grafik</div>
+    <div class="tab t4" onclick="showSheet('catatan',this)">📝 Catatan</div>
+  </div>
+
+  <div class="workbook">
+
+    <!-- DASHBOARD -->
+    <div id="sheet-dash" class="sheet active">
+      <div class="xls-title">📊  DASHBOARD KEUANGAN PRIBADI</div>
+      <div class="xls-subtitle">Ringkasan otomatis dari data Bulanan</div>
+
+      <div class="card-grid">
+        <div class="card" style="background:#D5F5E3;">
+          <div class="card-lbl">💚 Total Pemasukan</div>
+          <div class="card-val" style="color:#27AE60;">36.000.000</div>
+          <div style="font-size:10px;color:#888;margin-top:4px;">Rp / tahun</div>
+        </div>
+        <div class="card" style="background:#FDEDEC;">
+          <div class="card-lbl">❤️ Total Pengeluaran</div>
+          <div class="card-val" style="color:#E74C3C;">24.750.000</div>
+          <div style="font-size:10px;color:#888;margin-top:4px;">Rp / tahun</div>
+        </div>
+        <div class="card" style="background:#EBF5FB;">
+          <div class="card-lbl">💙 Saldo Bersih</div>
+          <div class="card-val" style="color:#2980B9;">11.250.000</div>
+          <div style="font-size:10px;color:#888;margin-top:4px;">Rp / tahun</div>
+        </div>
+        <div class="card" style="background:#FEF9E7;">
+          <div class="card-lbl">📊 % Pengeluaran</div>
+          <div class="card-val" style="color:#F39C12;">68,8%</div>
+          <div style="font-size:10px;color:#888;margin-top:4px;">dari pemasukan</div>
+        </div>
+      </div>
+
+      <div style="padding: 0 14px 14px;">
+        <div style="background:#0F3460;color:#fff;font-size:12px;font-weight:500;padding:8px 12px;border-radius:6px 6px 0 0;">📆  Ringkasan per bulan</div>
+        <table class="month-tbl" style="border:0.5px solid #ccc;">
+          <tr>
+            <th style="text-align:left;">Bulan</th>
+            <th>Pemasukan (Rp)</th>
+            <th>Pengeluaran (Rp)</th>
+            <th>Saldo (Rp)</th>
+          </tr>
+          <tr><td>January</td><td style="text-align:right;">3.000.000</td><td style="text-align:right;">2.100.000</td><td style="text-align:right;color:#27AE60;font-weight:500;">900.000</td></tr>
+          <tr class="alt"><td>February</td><td style="text-align:right;">3.000.000</td><td style="text-align:right;">1.980.000</td><td style="text-align:right;color:#27AE60;font-weight:500;">1.020.000</td></tr>
+          <tr><td>March</td><td style="text-align:right;">3.000.000</td><td style="text-align:right;">2.350.000</td><td style="text-align:right;color:#27AE60;font-weight:500;">650.000</td></tr>
+          <tr class="alt" style="color:#aaa;font-style:italic;"><td colspan="4" style="text-align:center;padding:6px;">… Apr – Dec (terisi otomatis)</td></tr>
+          <tr class="month-tot">
+            <td>TOTAL</td>
+            <td style="text-align:right;">36.000.000</td>
+            <td style="text-align:right;">24.750.000</td>
+            <td style="text-align:right;">11.250.000</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- BULANAN -->
+    <div id="sheet-bulanan" class="sheet">
+      <div class="xls-title">📅  TRACKING BULANAN – PEMASUKAN & PENGELUARAN</div>
+      <div class="xls-subtitle">Isi angka biru (input) | Kolom TOTAL & Saldo dihitung otomatis</div>
+      <div style="overflow-x:auto;">
+        <table class="tbl" style="min-width:700px;">
+          <tr>
+            <th style="text-align:left;min-width:150px;">Kategori</th>
+            <th>Jan</th><th>Feb</th><th>Mar</th>
+            <th style="color:#BDC3C7;">Apr</th>
+            <th style="color:#BDC3C7;">…</th>
+            <th>Des</th>
+            <th style="background:#16213E;">TOTAL</th>
+          </tr>
+
+          <tr><td colspan="8" style="background:#27AE60;color:#fff;font-weight:500;padding:6px 10px;">💚  PEMASUKAN</td></tr>
+          <tr>
+            <td class="lbl" style="background:#D5F5E3;">Gaji / Tunjangan</td>
+            <td class="blu" style="background:#D5F5E3;">2.500.000</td>
+            <td class="blu" style="background:#D5F5E3;">2.500.000</td>
+            <td class="blu" style="background:#D5F5E3;">2.500.000</td>
+            <td class="blu" style="background:#D5F5E3;color:#ccc;">0</td>
+            <td style="background:#D5F5E3;color:#ccc;text-align:center;">…</td>
+            <td class="blu" style="background:#D5F5E3;">2.500.000</td>
+            <td class="num" style="background:#A9DFBF;color:#1E8449;font-weight:500;">=SUM()</td>
+          </tr>
+          <tr>
+            <td class="lbl" style="background:#D5F5E3;">Freelance / Bonus</td>
+            <td class="blu" style="background:#D5F5E3;">500.000</td>
+            <td class="blu" style="background:#D5F5E3;">0</td>
+            <td class="blu" style="background:#D5F5E3;">500.000</td>
+            <td class="blu" style="background:#D5F5E3;color:#ccc;">0</td>
+            <td style="background:#D5F5E3;color:#ccc;text-align:center;">…</td>
+            <td class="blu" style="background:#D5F5E3;">0</td>
+            <td class="num" style="background:#A9DFBF;color:#1E8449;font-weight:500;">=SUM()</td>
+          </tr>
+          <tr class="row-total">
+            <td class="lbl">TOTAL PEMASUKAN</td>
+            <td class="num">3.000.000</td><td class="num">2.500.000</td><td class="num">3.000.000</td>
+            <td class="num" style="color:#aaa;">—</td>
+            <td style="text-align:center;color:#aaa;">…</td>
+            <td class="num">2.500.000</td>
+            <td class="num" style="background:#27AE60;color:#fff;">36.000.000</td>
+          </tr>
+
+          <tr><td colspan="8" style="background:#E74C3C;color:#fff;font-weight:500;padding:6px 10px;">❤️  PENGELUARAN</td></tr>
+          <tr>
+            <td class="lbl" style="background:#F9EBEA;">🍔  Makanan & Minuman</td>
+            <td class="blu" style="background:#F9EBEA;">800.000</td><td class="blu" style="background:#F9EBEA;">750.000</td><td class="blu" style="background:#F9EBEA;">900.000</td>
+            <td class="blu" style="background:#F9EBEA;color:#ccc;">0</td>
+            <td style="background:#F9EBEA;color:#ccc;text-align:center;">…</td>
+            <td class="blu" style="background:#F9EBEA;">800.000</td>
+            <td class="num" style="background:#FADBD8;color:#922B21;font-weight:500;">=SUM()</td>
+          </tr>
+          <tr>
+            <td class="lbl" style="background:#FEF9E7;">⛽  BBM</td>
+            <td class="blu" style="background:#FEF9E7;">300.000</td><td class="blu" style="background:#FEF9E7;">280.000</td><td class="blu" style="background:#FEF9E7;">320.000</td>
+            <td class="blu" style="background:#FEF9E7;color:#ccc;">0</td>
+            <td style="background:#FEF9E7;color:#ccc;text-align:center;">…</td>
+            <td class="blu" style="background:#FEF9E7;">300.000</td>
+            <td class="num" style="background:#FADBD8;color:#922B21;font-weight:500;">=SUM()</td>
+          </tr>
+          <tr>
+            <td class="lbl" style="background:#EBF5FB;">📋  Tagihan</td>
+            <td class="blu" style="background:#EBF5FB;">200.000</td><td class="blu" style="background:#EBF5FB;">200.000</td><td class="blu" style="background:#EBF5FB;">200.000</td>
+            <td class="blu" style="background:#EBF5FB;color:#ccc;">0</td>
+            <td style="background:#EBF5FB;color:#ccc;text-align:center;">…</td>
+            <td class="blu" style="background:#EBF5FB;">200.000</td>
+            <td class="num" style="background:#FADBD8;color:#922B21;font-weight:500;">=SUM()</td>
+          </tr>
+          <tr>
+            <td class="lbl" style="background:#F4ECF7;">🏠  Kebutuhan Kos</td>
+            <td class="blu" style="background:#F4ECF7;">500.000</td><td class="blu" style="background:#F4ECF7;">500.000</td><td class="blu" style="background:#F4ECF7;">500.000</td>
+            <td class="blu" style="background:#F4ECF7;color:#ccc;">0</td>
+            <td style="background:#F4ECF7;color:#ccc;text-align:center;">…</td>
+            <td class="blu" style="background:#F4ECF7;">500.000</td>
+            <td class="num" style="background:#FADBD8;color:#922B21;font-weight:500;">=SUM()</td>
+          </tr>
+          <tr>
+            <td class="lbl" style="background:#FDFEFE;">👗  Pakaian</td>
+            <td class="blu" style="background:#FDFEFE;">150.000</td><td class="blu" style="background:#FDFEFE;">0</td><td class="blu" style="background:#FDFEFE;">200.000</td>
+            <td class="blu" style="background:#FDFEFE;color:#ccc;">0</td>
+            <td style="background:#FDFEFE;color:#ccc;text-align:center;">…</td>
+            <td class="blu" style="background:#FDFEFE;">0</td>
+            <td class="num" style="background:#FADBD8;color:#922B21;font-weight:500;">=SUM()</td>
+          </tr>
+          <tr>
+            <td class="lbl" style="background:#E8F8F5;">💡  Listrik & Data</td>
+            <td class="blu" style="background:#E8F8F5;">100.000</td><td class="blu" style="background:#E8F8F5;">100.000</td><td class="blu" style="background:#E8F8F5;">100.000</td>
+            <td class="blu" style="background:#E8F8F5;color:#ccc;">0</td>
+            <td style="background:#E8F8F5;color:#ccc;text-align:center;">…</td>
+            <td class="blu" style="background:#E8F8F5;">100.000</td>
+            <td class="num" style="background:#FADBD8;color:#922B21;font-weight:500;">=SUM()</td>
+          </tr>
+          <tr>
+            <td class="lbl" style="background:#F2F3F4;">📦  Lain-lain</td>
+            <td class="blu" style="background:#F2F3F4;">50.000</td><td class="blu" style="background:#F2F3F4;">150.000</td><td class="blu" style="background:#F2F3F4;">130.000</td>
+            <td class="blu" style="background:#F2F3F4;color:#ccc;">0</td>
+            <td style="background:#F2F3F4;color:#ccc;text-align:center;">…</td>
+            <td class="blu" style="background:#F2F3F4;">0</td>
+            <td class="num" style="background:#FADBD8;color:#922B21;font-weight:500;">=SUM()</td>
+          </tr>
+          <tr class="row-exp-total">
+            <td class="lbl">TOTAL PENGELUARAN</td>
+            <td class="num">2.100.000</td><td class="num">1.980.000</td><td class="num">2.350.000</td>
+            <td class="num" style="color:#ccc;">—</td>
+            <td style="text-align:center;color:#ccc;">…</td>
+            <td class="num">1.900.000</td>
+            <td class="num" style="background:#E74C3C;color:#fff;">24.750.000</td>
+          </tr>
+          <tr class="row-saldo">
+            <td class="lbl">💙  SALDO BERSIH</td>
+            <td class="num">900.000</td><td class="num">520.000</td><td class="num">650.000</td>
+            <td class="num" style="color:#aaa;">—</td>
+            <td style="text-align:center;color:#aaa;">…</td>
+            <td class="num">600.000</td>
+            <td class="num" style="background:#1A1A2E;">11.250.000</td>
+          </tr>
+          <tr class="row-pct">
+            <td class="lbl">% Pengeluaran</td>
+            <td class="num">70,0%</td><td class="num">79,2%</td><td class="num">78,3%</td>
+            <td class="num">—</td>
+            <td style="text-align:center;">…</td>
+            <td class="num">76,0%</td>
+            <td class="num">68,8%</td>
+          </tr>
+        </table>
+      </div>
+      <div class="info-bar">Angka berwarna biru = input manual kamu | Angka hitam = dihitung otomatis oleh Excel</div>
+    </div>
+
+    <!-- GRAFIK -->
+    <div id="sheet-grafik" class="sheet">
+      <div class="xls-title">🥧  DISTRIBUSI PENGELUARAN TAHUNAN</div>
+      <div class="pie-wrap">
+        <svg width="200" height="200" viewBox="0 0 200 200">
+          <g transform="translate(100,100)">
+            <path d="M0,0 L0,-90 A90,90 0 0,1 77.94,-45 Z" fill="#E74C3C"/>
+            <path d="M0,0 L77.94,-45 A90,90 0 0,1 77.94,45 Z" fill="#F39C12"/>
+            <path d="M0,0 L77.94,45 A90,90 0 0,1 0,90 Z" fill="#3498DB"/>
+            <path d="M0,0 L0,90 A90,90 0 0,1 -63.64,63.64 Z" fill="#9B59B6"/>
+            <path d="M0,0 L-63.64,63.64 A90,90 0 0,1 -90,0 Z" fill="#1ABC9C"/>
+            <path d="M0,0 L-90,0 A90,90 0 0,1 -63.64,-63.64 Z" fill="#E67E22"/>
+            <path d="M0,0 L-63.64,-63.64 A90,90 0 0,1 0,-90 Z" fill="#95A5A6"/>
+            <circle cx="0" cy="0" r="36" fill="#fff"/>
+            <text x="0" y="4" text-anchor="middle" font-size="10" fill="#888" font-family="Arial">2025</text>
+          </g>
+        </svg>
+        <div class="legend">
+          <div class="legend-item"><div class="dot" style="background:#E74C3C;"></div><span>🍔 Makanan & Minuman <b>32%</b></span></div>
+          <div class="legend-item"><div class="dot" style="background:#F39C12;"></div><span>⛽ BBM <b>14%</b></span></div>
+          <div class="legend-item"><div class="dot" style="background:#3498DB;"></div><span>📋 Tagihan <b>10%</b></span></div>
+          <div class="legend-item"><div class="dot" style="background:#9B59B6;"></div><span>🏠 Kebutuhan Kos <b>24%</b></span></div>
+          <div class="legend-item"><div class="dot" style="background:#1ABC9C;"></div><span>👗 Pakaian <b>6%</b></span></div>
+          <div class="legend-item"><div class="dot" style="background:#E67E22;"></div><span>💡 Listrik & Data <b>5%</b></span></div>
+          <div class="legend-item"><div class="dot" style="background:#95A5A6;"></div><span>📦 Lain-lain <b>9%</b></span></div>
+        </div>
+      </div>
+      <div class="info-bar">Grafik di Excel update otomatis saat kamu mengisi data di sheet Bulanan</div>
+    </div>
+
+    <!-- CATATAN -->
+    <div id="sheet-catatan" class="sheet">
+      <div class="xls-title">📝  CATATAN TRANSAKSI HARIAN</div>
+      <table class="note-tbl">
+        <tr>
+          <th>Tanggal</th><th>Keterangan</th><th>Kategori</th><th>Jenis</th><th>Jumlah (Rp)</th><th>Catatan</th>
+        </tr>
+        <tr>
+          <td>01/01/2025</td>
+          <td style="text-align:left;font-style:normal;color:#333;">Gaji Januari</td>
+          <td>Gaji / Tunjangan</td>
+          <td><span class="tag-in">Pemasukan</span></td>
+          <td style="text-align:right;font-style:normal;color:#333;">2.500.000</td>
+          <td>–</td>
+        </tr>
+        <tr class="alt">
+          <td>03/01/2025</td>
+          <td style="text-align:left;font-style:normal;color:#333;">Makan siang</td>
+          <td>Makanan & Minuman</td>
+          <td><span class="tag-out">Pengeluaran</span></td>
+          <td style="text-align:right;font-style:normal;color:#333;">35.000</td>
+          <td>Warteg depan kantor</td>
+        </tr>
+        <tr>
+          <td>05/01/2025</td>
+          <td style="text-align:left;font-style:normal;color:#333;">Isi bensin</td>
+          <td>BBM</td>
+          <td><span class="tag-out">Pengeluaran</span></td>
+          <td style="text-align:right;font-style:normal;color:#333;">80.000</td>
+          <td>Full tank</td>
+        </tr>
+        <tr class="alt" style="color:#bbb;">
+          <td colspan="6">… 97 baris tersedia untuk input transaksi harian</td>
+        </tr>
+      </table>
+      <div class="info-bar">Sheet ini sebagai arsip harian – tidak terhubung ke sheet Bulanan. Isi manual sesuai kebutuhan.</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function showSheet(id, el) {
+  document.querySelectorAll('.sheet').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('sheet-' + id).classList.add('active');
+  el.classList.add('active');
+}
+</script>
+
+</body>
+</html>
